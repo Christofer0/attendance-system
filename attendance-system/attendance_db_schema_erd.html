@@ -1,0 +1,176 @@
+
+<div id="erd" style="padding:8px 0"></div>
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: '"Anthropic Sans", sans-serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '12px',
+    fontFamily: '"Anthropic Sans", sans-serif',
+    lineColor: dark ? '#9c9a92' : '#73726c',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+    primaryColor: dark ? '#3C3489' : '#EEEDFE',
+    primaryTextColor: dark ? '#CECBF6' : '#3C3489',
+    primaryBorderColor: dark ? '#534AB7' : '#AFA9EC',
+    secondaryColor: dark ? '#085041' : '#E1F5EE',
+    secondaryTextColor: dark ? '#9FE1CB' : '#085041',
+    secondaryBorderColor: dark ? '#0F6E56' : '#5DCAA5',
+    tertiaryColor: dark ? '#633806' : '#FAEEDA',
+    tertiaryTextColor: dark ? '#FAC775' : '#633806',
+    tertiaryBorderColor: dark ? '#BA7517' : '#EF9F27',
+  },
+});
+const diagram = `erDiagram
+  companies {
+    uuid id PK
+    string name
+    string slug
+    boolean is_active
+  }
+  office_locations {
+    uuid id PK
+    uuid company_id FK
+    string name
+    numeric latitude
+    numeric longitude
+    int radius_meters
+    string totp_secret
+    int totp_period
+  }
+  departments {
+    uuid id PK
+    uuid company_id FK
+    string name
+    string code
+  }
+  work_schedules {
+    uuid id PK
+    uuid company_id FK
+    string name
+    time check_in_start
+    time check_in_end
+    numeric work_duration_hours
+    numeric break_duration_hours
+    boolean is_default
+  }
+  users {
+    uuid id PK
+    uuid company_id FK
+    string email
+    string password_hash
+    enum role
+    boolean is_active
+  }
+  employees {
+    uuid id PK
+    uuid user_id FK
+    uuid company_id FK
+    uuid department_id FK
+    uuid work_schedule_id FK
+    string employee_number
+    string full_name
+    string position
+    boolean is_active
+  }
+  employee_office_assignments {
+    uuid id PK
+    uuid employee_id FK
+    uuid office_location_id FK
+    boolean is_primary
+    timestamptz assigned_at
+    timestamptz unassigned_at
+  }
+  devices {
+    uuid id PK
+    uuid employee_id FK
+    string device_id
+    string platform
+    enum status
+    uuid revoked_by FK
+    timestamptz registered_at
+  }
+  attendance {
+    uuid id PK
+    uuid employee_id FK
+    uuid office_location_id FK
+    date attendance_date
+    timestamptz check_in_time
+    timestamptz check_out_time
+    numeric total_work_hours
+    enum status
+  }
+  attendance_logs {
+    uuid id PK
+    uuid attendance_id FK
+    uuid employee_id FK
+    uuid office_location_id FK
+    uuid device_id FK
+    enum scan_type
+    timestamptz scanned_at
+    string token_submitted
+    numeric scan_latitude
+    numeric scan_longitude
+    numeric distance_meters
+    enum validation_status
+  }
+  leave_requests {
+    uuid id PK
+    uuid employee_id FK
+    enum leave_type
+    date start_date
+    date end_date
+    enum status
+    uuid reviewed_by FK
+  }
+
+  companies ||--o{ office_locations : "memiliki"
+  companies ||--o{ departments : "memiliki"
+  companies ||--o{ work_schedules : "memiliki"
+  companies ||--o{ users : "memiliki"
+  companies ||--o{ employees : "memiliki"
+  users ||--|| employees : "profil"
+  departments ||--o{ employees : "mengelompokkan"
+  work_schedules ||--o{ employees : "mengatur jadwal"
+  employees ||--o{ employee_office_assignments : "ditugaskan ke"
+  office_locations ||--o{ employee_office_assignments : "menampung"
+  employees ||--o{ devices : "mendaftarkan"
+  users ||--o{ devices : "merevoke"
+  employees ||--o{ attendance : "mencatat"
+  office_locations ||--o{ attendance : "lokasi absensi"
+  attendance ||--o{ attendance_logs : "audit trail"
+  employees ||--o{ attendance_logs : "scan log"
+  office_locations ||--o{ attendance_logs : "lokasi scan"
+  devices ||--o{ attendance_logs : "perangkat scan"
+  employees ||--o{ leave_requests : "mengajukan"
+  users ||--o{ leave_requests : "mereview"
+`;
+const { svg } = await mermaid.render('erd-svg', diagram);
+document.getElementById('erd').innerHTML = svg;
+document.querySelectorAll('#erd svg.erDiagram .node').forEach(node => {
+  const firstPath = node.querySelector('path[d]');
+  if (!firstPath) return;
+  const d = firstPath.getAttribute('d');
+  const nums = d.match(/-?[\d.]+/g)?.map(Number);
+  if (!nums || nums.length < 8) return;
+  const xs = [nums[0], nums[2], nums[4], nums[6]];
+  const ys = [nums[1], nums[3], nums[5], nums[7]];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  rect.setAttribute('x', x); rect.setAttribute('y', y);
+  rect.setAttribute('width', w); rect.setAttribute('height', h);
+  rect.setAttribute('rx', '8');
+  for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+    if (firstPath.hasAttribute(a)) rect.setAttribute(a, firstPath.getAttribute(a));
+  }
+  firstPath.replaceWith(rect);
+});
+document.querySelectorAll('#erd svg.erDiagram .row-rect-odd path, #erd svg.erDiagram .row-rect-even path').forEach(p => {
+  p.setAttribute('stroke', 'none');
+});
+</script>

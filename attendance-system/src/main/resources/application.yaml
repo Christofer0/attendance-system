@@ -1,0 +1,72 @@
+# ============================================================
+#  QR Attendance System — Application Configuration
+# ============================================================
+
+server:
+  port: 7777
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: attendance-system
+  datasource:
+    url: jdbc:postgresql://localhost:5432/attendanceSystem
+    username: postgres
+    password: abcd1234
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: brilliancw06@gmail.com
+    password: ckrdtmwquoifhuer
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+jwt:
+  secret: ganti-dengan-secret-panjang-minimum-64-karakter-di-production-env
+  access-token-expiration-ms: 900000
+  refresh-token-expiration-ms: 604800000
+
+brute-force:
+  max-attempts: 3
+  block-duration-minutes: 5
+
+app:
+  name: AttendanceSystem
+  # AES-256 key: 32 bytes di-encode Base64. Generate dengan: openssl rand -base64 32
+  aes-secret: GmzmyMnoR3xVsmvEG8yXiglAJoBvcmwTwwMFtjhvKEY=
+
+logging:
+  level:
+    com.attendance: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
